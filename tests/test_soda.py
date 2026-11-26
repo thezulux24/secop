@@ -124,3 +124,15 @@ def test_missing_fields_do_not_crash():
     data = process.to_dataset()
     assert data['entidad'] is None
     assert data['precioBase'] is None
+
+
+def test_dates_with_nonzero_time_are_truncated_to_day():
+    # Regression: pre-2024 rows carry a real time-of-day, which pydantic's `date`
+    # rejects as date_from_datetime_inexact - every such row was dropped as invalid.
+    row = dict(load_rows()[0])
+    row['fecha_de_publicacion_del'] = '2023-11-24T10:11:45.542'
+    row['fecha_de_ultima_publicaci'] = '2023-11-24T10:11:45.542'
+    p = Process.from_soda_row(row)
+    out = p.to_dataset()
+    assert out['fechaDePublicacionDel'] == '2023-11-24'
+    assert out['fechaDeUltimaPublicacion'] == '2023-11-24'

@@ -9,14 +9,27 @@ strings Socrata serializes them as.
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from .soda import to_int, to_number, unwrap_url
 
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _date_part(value: Any) -> Any:
+    """Socrata serializes these as floating timestamps ('2023-11-24T10:11:45.542').
+    Most rows are midnight, but older ones carry a real time, which pydantic refuses to
+    coerce into a `date` - keep only the calendar day."""
+    if isinstance(value, str) and 'T' in value:
+        return value.split('T', 1)[0]
+    return value
+
+
+SocrataDate = Annotated[date | None, BeforeValidator(_date_part)]
 
 
 class Process(BaseModel):
@@ -45,16 +58,16 @@ class Process(BaseModel):
     estado_de_apertura_del_proceso: str | None = Field(default=None, alias='estadoDeAperturaDelProceso')
 
     # --- dates ---------------------------------------------------------------
-    fecha_de_publicacion_del: date | None = Field(default=None, alias='fechaDePublicacionDel')
-    fecha_de_ultima_publicacion: date | None = Field(default=None, alias='fechaDeUltimaPublicacion')
-    fecha_de_publicacion_fase: date | None = Field(default=None, alias='fechaDePublicacionFase')
-    fecha_de_publicacion_fase_1: date | None = Field(default=None, alias='fechaDePublicacionFase1')
-    fecha_de_publicacion_fase_2: date | None = Field(default=None, alias='fechaDePublicacionFase2')
-    fecha_de_publicacion_fase_3: date | None = Field(default=None, alias='fechaDePublicacionFase3')
-    fecha_de_recepcion_de: date | None = Field(default=None, alias='fechaDeRecepcionDe')
-    fecha_de_apertura_de_respuesta: date | None = Field(default=None, alias='fechaDeAperturaDeRespuesta')
-    fecha_de_apertura_efectiva: date | None = Field(default=None, alias='fechaDeAperturaEfectiva')
-    fecha_adjudicacion: date | None = Field(default=None, alias='fechaAdjudicacion')
+    fecha_de_publicacion_del: SocrataDate = Field(default=None, alias='fechaDePublicacionDel')
+    fecha_de_ultima_publicacion: SocrataDate = Field(default=None, alias='fechaDeUltimaPublicacion')
+    fecha_de_publicacion_fase: SocrataDate = Field(default=None, alias='fechaDePublicacionFase')
+    fecha_de_publicacion_fase_1: SocrataDate = Field(default=None, alias='fechaDePublicacionFase1')
+    fecha_de_publicacion_fase_2: SocrataDate = Field(default=None, alias='fechaDePublicacionFase2')
+    fecha_de_publicacion_fase_3: SocrataDate = Field(default=None, alias='fechaDePublicacionFase3')
+    fecha_de_recepcion_de: SocrataDate = Field(default=None, alias='fechaDeRecepcionDe')
+    fecha_de_apertura_de_respuesta: SocrataDate = Field(default=None, alias='fechaDeAperturaDeRespuesta')
+    fecha_de_apertura_efectiva: SocrataDate = Field(default=None, alias='fechaDeAperturaEfectiva')
+    fecha_adjudicacion: SocrataDate = Field(default=None, alias='fechaAdjudicacion')
 
     # --- economics -------------------------------------------------------------
     precio_base: float | None = Field(default=None, alias='precioBase')
